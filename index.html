@@ -1,0 +1,1391 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f1115">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="OmniRemote">
+    <title>OmniRemote - Controle Universal Smart TV & TV Box</title>
+   
+    <!-- Manifesto PWA dinâmico será injetado via JS (Data URI) -->
+    <link id="pwa-manifest" rel="manifest" href="">
+    <link rel="apple-touch-icon" id="apple-icon" href="">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+   
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <!-- Phosphor Icons para ícones nítidos de controle remoto -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        chassis: '#13161c',
+                        surface: '#1b1f27',
+                        button: '#222731',
+                        buttonHover: '#2a303c',
+                        accent: '#3b82f6',
+                        irGlow: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estética Tátil / Neumórfica Dark Mode */
+        body {
+            background-color: #0b0d11;
+            color: #e2e8f0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overscroll-behavior-y: contain;
+        }
+
+        /* Chassi do Controle Remoto */
+        .remote-chassis {
+            background: linear-gradient(145deg, #181b22, #101318);
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.85),
+                inset 0 1px 1px rgba(255, 255, 255, 0.08),
+                0 0 0 1px rgba(255, 255, 255, 0.04);
+        }
+
+        /* Botão Tátil Padrão */
+        .tactile-btn {
+            background: linear-gradient(145deg, #232833, #1a1e26);
+            box-shadow:
+                4px 4px 10px rgba(0, 0, 0, 0.55),
+                -2px -2px 6px rgba(255, 255, 255, 0.04),
+                inset 0 1px 0 rgba(255, 255, 255, 0.07);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tactile-btn:active, .tactile-btn.pressed {
+            transform: scale(0.94);
+            background: linear-gradient(145deg, #181c24, #20252f);
+            box-shadow:
+                inset 3px 3px 7px rgba(0, 0, 0, 0.75),
+                inset -2px -2px 5px rgba(255, 255, 255, 0.03);
+        }
+
+        /* Botão Rocker (Volume e Canal) */
+        .tactile-rocker {
+            background: linear-gradient(180deg, #232833 0%, #1b1f27 50%, #232833 100%);
+            box-shadow:
+                5px 5px 12px rgba(0, 0, 0, 0.6),
+                -2px -2px 6px rgba(255, 255, 255, 0.04),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* D-Pad Circular Neumórfico */
+        .dpad-ring {
+            background: radial-gradient(circle at 30% 30%, #252b37, #161920);
+            box-shadow:
+                10px 10px 22px rgba(0, 0, 0, 0.65),
+                -4px -4px 12px rgba(255, 255, 255, 0.04),
+                inset 0 1px 2px rgba(255, 255, 255, 0.08);
+        }
+
+        .dpad-center {
+            background: linear-gradient(145deg, #2b3240, #1d222c);
+            box-shadow:
+                0 6px 14px rgba(0, 0, 0, 0.65),
+                inset 0 1px 1px rgba(255, 255, 255, 0.12);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+
+        .dpad-center:active, .dpad-center.pressed {
+            transform: scale(0.92);
+            box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.8);
+        }
+
+        /* LED Infravermelho / Sinal de Rede */
+        .ir-led {
+            transition: all 0.1s ease;
+        }
+        .ir-led.firing {
+            background-color: #ef4444;
+            box-shadow: 0 0 12px #ef4444, 0 0 24px #f87171;
+        }
+        .ir-led.network-ok {
+            background-color: #10b981;
+            box-shadow: 0 0 12px #10b981, 0 0 24px #34d399;
+        }
+
+        /* Touchpad Area */
+        .touchpad-surface {
+            background: radial-gradient(circle at center, #1d222b 0%, #14171e 100%);
+            box-shadow:
+                inset 4px 4px 12px rgba(0, 0, 0, 0.7),
+                inset -2px -2px 8px rgba(255, 255, 255, 0.03);
+            background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2d3545;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4 font-sans">
+
+    <!-- Container Principal (Formato de Controle Remoto Responsivo) -->
+    <main class="remote-chassis w-full max-w-[420px] rounded-[2.25rem] p-4 sm:p-5 flex flex-col gap-4 relative my-auto">
+       
+        <!-- Barra Superior: LED de Emissão, Seletor de TV e Ações -->
+        <header class="flex items-center justify-between gap-2 pb-1 border-b border-white/5">
+            <!-- Indicador de Sinal & Modo -->
+            <div class="flex items-center gap-2">
+                <div id="signalLed" class="ir-led w-2.5 h-2.5 rounded-full bg-slate-600" title="Indicador de Transmissão"></div>
+                <span id="connectionBadge" class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                    Simulação
+                </span>
+            </div>
+
+            <!-- Botões de Configuração, Som, PWA e Ajuda -->
+            <div class="flex items-center gap-1.5">
+                <button id="btnInstallPwa" class="hidden tactile-btn px-2.5 py-1.5 rounded-xl text-xs font-medium text-blue-400 flex items-center gap-1" title="Instalar App">
+                    <i class="ph-bold ph-download-simple"></i>
+                    <span>Instalar</span>
+                </button>
+                <button id="btnToggleSound" class="tactile-btn p-2 rounded-xl text-slate-300 hover:text-white" title="Alternar Som de Clique">
+                    <i id="iconSound" class="ph-fill ph-speaker-high text-base text-blue-400"></i>
+                </button>
+                <button id="btnOpenLogs" class="tactile-btn p-2 rounded-xl text-slate-300 hover:text-white relative" title="Diagnóstico de Rede">
+                    <i class="ph-bold ph-terminal-window text-base"></i>
+                    <span id="logDot" class="hidden absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                </button>
+                <button id="btnOpenHelp" class="tactile-btn p-2 rounded-xl text-slate-300 hover:text-white" title="Ajuda e Pareamento IP">
+                    <i class="ph-bold ph-question text-base"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Seletor de Dispositivo / Perfil de TV -->
+        <section class="flex items-center gap-2">
+            <div class="relative flex-1">
+                <select id="deviceSelector" aria-label="Selecionar TV ou TV Box" class="w-full appearance-none bg-[#161920] border border-white/10 rounded-2xl py-2.5 pl-3.5 pr-9 text-sm font-medium text-slate-100 focus:outline-none focus:border-blue-500 transition shadow-inner">
+                    <!-- Populado via JavaScript -->
+                </select>
+                <i class="ph-bold ph-caret-down absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+            </div>
+           
+            <button id="btnEditDevice" class="tactile-btn p-2.5 rounded-2xl text-slate-300 hover:text-blue-400" title="Configurar IP deste dispositivo">
+                <i class="ph-bold ph-sliders-horizontal text-lg"></i>
+            </button>
+            <button id="btnAddDevice" class="tactile-btn p-2.5 rounded-2xl text-blue-400 hover:text-blue-300" title="Adicionar nova TV / TV Box">
+                <i class="ph-bold ph-plus text-lg"></i>
+            </button>
+        </section>
+
+        <!-- Barra de Status do Dispositivo Atual -->
+        <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-black/30 border border-white/5 text-[11px] font-mono text-slate-400">
+            <span id="deviceProtocolLabel" class="truncate">Protocolo: Sony IRCC-IP</span>
+            <span id="deviceIpLabel" class="text-slate-300">192.168.1.100:80</span>
+        </div>
+
+        <!-- Navegação por Abas -->
+        <nav class="grid grid-cols-4 gap-1.5 bg-[#111318] p-1.5 rounded-2xl border border-white/5">
+            <button data-tab="main" class="tab-btn active-tab py-2 rounded-xl text-xs font-semibold flex flex-col items-center gap-1 transition bg-[#232833] text-blue-400 shadow">
+                <i class="ph-fill ph-game-controller text-base"></i>
+                <span>Controle</span>
+            </button>
+            <button data-tab="apps" class="tab-btn py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 flex flex-col items-center gap-1 transition">
+                <i class="ph-fill ph-squares-four text-base"></i>
+                <span>Apps</span>
+            </button>
+            <button data-tab="touch" class="tab-btn py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 flex flex-col items-center gap-1 transition">
+                <i class="ph-fill ph-hand-tap text-base"></i>
+                <span>Touch</span>
+            </button>
+            <button data-tab="numpad" class="tab-btn py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 flex flex-col items-center gap-1 transition">
+                <i class="ph-fill ph-dots-nine text-base"></i>
+                <span>123 / Mídia</span>
+            </button>
+        </nav>
+
+        <!-- ================= ABA 1: CONTROLE PRINCIPAL ================= -->
+        <div id="tab-main" class="tab-content flex flex-col gap-5 py-1">
+           
+            <!-- Linha Superior: Power, Input/HDMI, Mute -->
+            <div class="flex items-center justify-between px-2">
+                <button data-cmd="POWER" class="cmd-btn tactile-btn w-14 h-14 rounded-full flex items-center justify-center text-red-500 hover:text-red-400" title="Ligar / Desligar">
+                    <i class="ph-bold ph-power text-2xl"></i>
+                </button>
+
+                <button data-cmd="INPUT" class="cmd-btn tactile-btn px-4 h-12 rounded-2xl flex items-center gap-2 text-xs font-semibold text-slate-300" title="Entrada HDMI / AV">
+                    <i class="ph-bold ph-sign-in text-lg text-blue-400"></i>
+                    <span>SOURCE</span>
+                </button>
+
+                <button data-cmd="MUTE" class="cmd-btn tactile-btn w-14 h-14 rounded-full flex items-center justify-center text-slate-300 hover:text-amber-400" title="Mudo">
+                    <i class="ph-bold ph-speaker-slash text-xl"></i>
+                </button>
+            </div>
+
+            <!-- D-Pad Direcional Circular -->
+            <div class="flex justify-center my-1">
+                <div class="dpad-ring relative w-56 h-56 rounded-full flex items-center justify-center">
+                    <!-- Cima -->
+                    <button data-cmd="UP" aria-label="Cima" class="cmd-btn absolute top-2 left-1/2 -translate-x-1/2 w-16 h-14 rounded-t-3xl flex items-center justify-center text-slate-300 active:text-blue-400 active:scale-90 transition">
+                        <i class="ph-bold ph-caret-up text-2xl"></i>
+                    </button>
+                    <!-- Baixo -->
+                    <button data-cmd="DOWN" aria-label="Baixo" class="cmd-btn absolute bottom-2 left-1/2 -translate-x-1/2 w-16 h-14 rounded-b-3xl flex items-center justify-center text-slate-300 active:text-blue-400 active:scale-90 transition">
+                        <i class="ph-bold ph-caret-down text-2xl"></i>
+                    </button>
+                    <!-- Esquerda -->
+                    <button data-cmd="LEFT" aria-label="Esquerda" class="cmd-btn absolute left-2 top-1/2 -translate-y-1/2 w-14 h-16 rounded-l-3xl flex items-center justify-center text-slate-300 active:text-blue-400 active:scale-90 transition">
+                        <i class="ph-bold ph-caret-left text-2xl"></i>
+                    </button>
+                    <!-- Direita -->
+                    <button data-cmd="RIGHT" aria-label="Direita" class="cmd-btn absolute right-2 top-1/2 -translate-y-1/2 w-14 h-16 rounded-r-3xl flex items-center justify-center text-slate-300 active:text-blue-400 active:scale-90 transition">
+                        <i class="ph-bold ph-caret-right text-2xl"></i>
+                    </button>
+                    <!-- Botão Central OK / Enter -->
+                    <button data-cmd="OK" class="cmd-btn dpad-center w-22 h-22 w-[86px] h-[86px] rounded-full flex flex-col items-center justify-center text-white font-bold tracking-wider text-sm border border-white/10">
+                        <span>OK</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Navegação: Voltar, Home, Menu/Opções -->
+            <div class="grid grid-cols-3 gap-3 px-2">
+                <button data-cmd="BACK" class="cmd-btn tactile-btn py-3.5 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-300">
+                    <i class="ph-bold ph-arrow-u-up-left text-xl"></i>
+                    <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Voltar</span>
+                </button>
+                <button data-cmd="HOME" class="cmd-btn tactile-btn py-3.5 rounded-2xl flex flex-col items-center justify-center gap-1 text-blue-400">
+                    <i class="ph-fill ph-house text-xl"></i>
+                    <span class="text-[10px] font-medium uppercase tracking-wider text-slate-300">Home</span>
+                </button>
+                <button data-cmd="MENU" class="cmd-btn tactile-btn py-3.5 rounded-2xl flex flex-col items-center justify-center gap-1 text-slate-300">
+                    <i class="ph-bold ph-list text-xl"></i>
+                    <span class="text-[10px] font-medium uppercase tracking-wider text-slate-400">Opções</span>
+                </button>
+            </div>
+
+            <!-- Controles Rocker de Volume e Canal + Atalhos Rápidos -->
+            <div class="grid grid-cols-3 gap-4 items-center px-2 pt-1">
+                <!-- Volume Rocker -->
+                <div class="tactile-rocker rounded-3xl flex flex-col items-center justify-between h-36 p-1.5 border border-white/5">
+                    <button data-cmd="VOL_UP" class="cmd-btn w-full h-12 rounded-2xl flex items-center justify-center text-slate-200 active:bg-white/10 transition">
+                        <i class="ph-bold ph-plus text-xl"></i>
+                    </button>
+                    <span class="text-[11px] font-bold tracking-widest text-slate-400">VOL</span>
+                    <button data-cmd="VOL_DOWN" class="cmd-btn w-full h-12 rounded-2xl flex items-center justify-center text-slate-200 active:bg-white/10 transition">
+                        <i class="ph-bold ph-minus text-xl"></i>
+                    </button>
+                </div>
+
+                <!-- Coluna Central: Info, Guia, Assistente -->
+                <div class="flex flex-col gap-3">
+                    <button data-cmd="INFO" class="cmd-btn tactile-btn py-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300">
+                        <i class="ph-bold ph-info text-base text-sky-400"></i>
+                        <span>INFO</span>
+                    </button>
+                    <button data-cmd="VOICE" class="cmd-btn tactile-btn py-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300">
+                        <i class="ph-fill ph-microphone text-base text-purple-400"></i>
+                        <span>VOZ</span>
+                    </button>
+                    <button data-cmd="EXIT" class="cmd-btn tactile-btn py-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-300">
+                        <i class="ph-bold ph-x-circle text-base text-rose-400"></i>
+                        <span>SAIR</span>
+                    </button>
+                </div>
+
+                <!-- Canal Rocker -->
+                <div class="tactile-rocker rounded-3xl flex flex-col items-center justify-between h-36 p-1.5 border border-white/5">
+                    <button data-cmd="CH_UP" class="cmd-btn w-full h-12 rounded-2xl flex items-center justify-center text-slate-200 active:bg-white/10 transition">
+                        <i class="ph-bold ph-caret-up text-xl"></i>
+                    </button>
+                    <span class="text-[11px] font-bold tracking-widest text-slate-400">CH</span>
+                    <button data-cmd="CH_DOWN" class="cmd-btn w-full h-12 rounded-2xl flex items-center justify-center text-slate-200 active:bg-white/10 transition">
+                        <i class="ph-bold ph-caret-down text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= ABA 2: ATALHOS DE APPS ================= -->
+        <div id="tab-apps" class="tab-content hidden flex-col gap-4 py-2">
+            <div class="text-xs text-slate-400 px-1 flex items-center justify-between">
+                <span>Abrir aplicativo diretamente na TV:</span>
+                <span class="text-[10px] font-mono text-blue-400">Deep Link / ECP</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <!-- Netflix -->
+                <button data-cmd="APP_NETFLIX" class="cmd-btn tactile-btn p-4 rounded-2xl flex items-center gap-3 border border-red-500/20 group">
+                    <div class="w-10 h-10 rounded-xl bg-red-600/20 flex items-center justify-center text-red-500 font-black text-xl">N</div>
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white">Netflix</div>
+                        <div class="text-[10px] text-slate-400">ID: 12 / IRCC</div>
+                    </div>
+                </button>
+
+                <!-- YouTube -->
+                <button data-cmd="APP_YOUTUBE" class="cmd-btn tactile-btn p-4 rounded-2xl flex items-center gap-3 border border-rose-500/20">
+                    <div class="w-10 h-10 rounded-xl bg-rose-600/20 flex items-center justify-center text-rose-500">
+                        <i class="ph-fill ph-youtube-logo text-2xl"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white">YouTube</div>
+                        <div class="text-[10px] text-slate-400">ID: 837 / DIAL</div>
+                    </div>
+                </button>
+
+                <!-- Prime Video -->
+                <button data-cmd="APP_PRIME" class="cmd-btn tactile-btn p-4 rounded-2xl flex items-center gap-3 border border-sky-500/20">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/20 flex items-center justify-center text-sky-400">
+                        <i class="ph-fill ph-play-circle text-2xl"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white">Prime Video</div>
+                        <div class="text-[10px] text-slate-400">ID: 13 / Amazon</div>
+                    </div>
+                </button>
+
+                <!-- Disney+ -->
+                <button data-cmd="APP_DISNEY" class="cmd-btn tactile-btn p-4 rounded-2xl flex items-center gap-3 border border-indigo-500/20">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold text-lg">D+</div>
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white">Disney+</div>
+                        <div class="text-[10px] text-slate-400">ID: 291097</div>
+                    </div>
+                </button>
+
+                <!-- Globoplay -->
+                <button data-cmd="APP_GLOBOPLAY" class="cmd-btn tactile-btn p-4 rounded-2xl flex items-center gap-3 border border-orange-500/20">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-orange-600/20 to-red-500/20 flex items-center justify-center text-orange-400">
+                        <i class="ph-fill ph-globe text-2xl"></i>
+                    </div>
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white">Globoplay</div>
+                        <div class="text-[10px] text-slate-400">ID: 277723</div>
+                    </div>
+                </button>
+
+                <!-- Max -->
+                <button data-cmd="APP_MAX" class="cmd-btn tactile-btn p-4 rounded-2xl flex items-center gap-3 border border-purple-500/20">
+                    <div class="w-10 h-10 rounded-xl bg-purple-600/20 flex items-center justify-center text-purple-400 font-extrabold text-sm">max</div>
+                    <div class="text-left">
+                        <div class="text-sm font-bold text-white">Max</div>
+                        <div class="text-[10px] text-slate-400">ID: 61322</div>
+                    </div>
+                </button>
+
+                <!-- Spotify -->
+                <button data-cmd="APP_SPOTIFY" class="cmd-btn tactile-btn p-4 rounded-2xl flex items-center gap-3 border border-emerald-500/20 col-span-2">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400">
+                        <i class="ph-fill ph-spotify-logo text-2xl"></i>
+                    </div>
+                    <div class="text-left flex-1">
+                        <div class="text-sm font-bold text-white">Spotify Music</div>
+                        <div class="text-[10px] text-slate-400">ID: 22297 • Streaming de Áudio</div>
+                    </div>
+                    <i class="ph-bold ph-arrow-up-right text-slate-500"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= ABA 3: TOUCHPAD E TECLADO ================= -->
+        <div id="tab-touch" class="tab-content hidden flex-col gap-4 py-1">
+            <!-- Campo de Texto Rápido -->
+            <div class="flex flex-col gap-1.5">
+                <label for="tvTextInput" class="text-xs font-medium text-slate-400 px-1">Enviar texto para busca na TV:</label>
+                <div class="flex gap-2">
+                    <input type="text" id="tvTextInput" placeholder="Digite filme, série ou canal..." class="flex-1 bg-[#14171e] border border-white/10 rounded-2xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    <button id="btnSendText" class="tactile-btn px-4 rounded-2xl text-blue-400 font-semibold text-xs flex items-center gap-1.5">
+                        <i class="ph-bold ph-paper-plane-right text-base"></i>
+                        <span>Enviar</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Trackpad Virtual -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex justify-between items-center px-1 text-[11px] text-slate-400">
+                    <span>Deslize para navegar • Toque para OK</span>
+                    <span id="touchGestureBadge" class="font-mono text-blue-400">Pronto</span>
+                </div>
+                <div id="virtualTouchpad" class="touchpad-surface w-full h-56 rounded-3xl border border-white/10 flex flex-col items-center justify-center relative cursor-pointer touch-none">
+                    <i class="ph-duotone ph-hand-swipe-right text-4xl text-slate-600 mb-2 pointer-events-none"></i>
+                    <span class="text-xs text-slate-500 pointer-events-none">Área Touchpad Gestual</span>
+                    <!-- Indicador visual do dedo -->
+                    <div id="touchCursor" class="hidden w-8 h-8 rounded-full bg-blue-500/30 border border-blue-400/60 absolute pointer-events-none -translate-x-1/2 -translate-y-1/2"></div>
+                </div>
+            </div>
+
+            <!-- Botões Auxiliares de Teclado -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <button data-cmd="BACKSPACE" class="cmd-btn tactile-btn py-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-medium text-slate-300">
+                    <i class="ph-bold ph-backspace text-base text-amber-400"></i>
+                    <span>Apagar</span>
+                </button>
+                <button data-cmd="SPACE" class="cmd-btn tactile-btn py-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-medium text-slate-300">
+                    <i class="ph-bold ph-space-bar text-base"></i>
+                    <span>Espaço</span>
+                </button>
+                <button data-cmd="SEARCH" class="cmd-btn tactile-btn py-3 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-medium text-blue-400">
+                    <i class="ph-bold ph-magnifying-glass text-base"></i>
+                    <span>Buscar</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= ABA 4: NUMÉRICO E MÍDIA ================= -->
+        <div id="tab-numpad" class="tab-content hidden flex-col gap-4 py-1">
+            <!-- Teclado Numérico 0-9 -->
+            <div class="grid grid-cols-3 gap-2.5 px-2">
+                <button data-cmd="NUM_1" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">1</button>
+                <button data-cmd="NUM_2" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">2</button>
+                <button data-cmd="NUM_3" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">3</button>
+                <button data-cmd="NUM_4" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">4</button>
+                <button data-cmd="NUM_5" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">5</button>
+                <button data-cmd="NUM_6" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">6</button>
+                <button data-cmd="NUM_7" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">7</button>
+                <button data-cmd="NUM_8" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">8</button>
+                <button data-cmd="NUM_9" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">9</button>
+                <button data-cmd="DASH" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-sm font-bold text-slate-400">-</button>
+                <button data-cmd="NUM_0" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-lg font-bold text-slate-100">0</button>
+                <button data-cmd="PREV_CH" class="cmd-btn tactile-btn py-3.5 rounded-2xl text-xs font-bold text-slate-400 flex items-center justify-center" title="Canal Anterior">
+                    <i class="ph-bold ph-arrow-counter-clockwise text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Botões Coloridos (Padrão TV Digital / Ginga / Teletexto) -->
+            <div class="grid grid-cols-4 gap-3 px-4 pt-1">
+                <button data-cmd="COLOR_RED" aria-label="Vermelho" class="cmd-btn tactile-btn h-7 rounded-full flex items-center justify-center">
+                    <span class="w-4 h-2 rounded-full bg-red-500"></span>
+                </button>
+                <button data-cmd="COLOR_GREEN" aria-label="Verde" class="cmd-btn tactile-btn h-7 rounded-full flex items-center justify-center">
+                    <span class="w-4 h-2 rounded-full bg-emerald-500"></span>
+                </button>
+                <button data-cmd="COLOR_YELLOW" aria-label="Amarelo" class="cmd-btn tactile-btn h-7 rounded-full flex items-center justify-center">
+                    <span class="w-4 h-2 rounded-full bg-amber-400"></span>
+                </button>
+                <button data-cmd="COLOR_BLUE" aria-label="Azul" class="cmd-btn tactile-btn h-7 rounded-full flex items-center justify-center">
+                    <span class="w-4 h-2 rounded-full bg-blue-500"></span>
+                </button>
+            </div>
+
+            <!-- Controles de Reprodução de Mídia -->
+            <div class="bg-black/25 p-3 rounded-3xl border border-white/5 flex flex-col gap-2">
+                <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 text-center">Reprodução de Mídia</span>
+                <div class="grid grid-cols-4 gap-2">
+                    <button data-cmd="REWIND" class="cmd-btn tactile-btn py-3.5 rounded-2xl flex items-center justify-center text-slate-300" title="Retroceder">
+                        <i class="ph-fill ph-rewind text-xl"></i>
+                    </button>
+                    <button data-cmd="PLAY_PAUSE" class="cmd-btn tactile-btn py-3.5 rounded-2xl flex items-center justify-center text-blue-400" title="Play / Pause">
+                        <i class="ph-fill ph-play-pause text-2xl"></i>
+                    </button>
+                    <button data-cmd="STOP" class="cmd-btn tactile-btn py-3.5 rounded-2xl flex items-center justify-center text-slate-300" title="Parar">
+                        <i class="ph-fill ph-stop text-xl"></i>
+                    </button>
+                    <button data-cmd="FORWARD" class="cmd-btn tactile-btn py-3.5 rounded-2xl flex items-center justify-center text-slate-300" title="Avançar">
+                        <i class="ph-fill ph-fast-forward text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de Feedback de Comando Enviado (Toast Integrado) -->
+        <footer class="mt-auto pt-2 border-t border-white/5 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2 truncate">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
+                <span id="lastActionFeedback" class="text-slate-400 font-mono text-[11px] truncate">Aguardando comando...</span>
+            </div>
+            <span class="text-[10px] text-slate-500 font-semibold">PWA v1.0</span>
+        </footer>
+    </main>
+
+    <!-- ================= MODAL 1: ADICIONAR / CONFIGURAR DISPOSITIVO ================= -->
+    <div id="modalDevice" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#181c24] border border-white/10 rounded-3xl w-full max-w-md p-5 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 id="modalDeviceTitle" class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-television text-blue-400"></i>
+                    <span>Configurar TV / TV Box</span>
+                </h2>
+                <button onclick="closeModal('modalDevice')" class="text-slate-400 hover:text-white p-1">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <form id="deviceForm" class="flex flex-col gap-3.5 text-sm">
+                <input type="hidden" id="devId">
+               
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Nome do Dispositivo</label>
+                    <input type="text" id="devName" required placeholder="Ex: TV Sala Sony Bravia" class="w-full bg-[#11141a] border border-white/10 rounded-xl px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Protocolo / Fabricante</label>
+                    <select id="devProtocol" class="w-full bg-[#11141a] border border-white/10 rounded-xl px-3 py-2.5 text-white focus:border-blue-500 focus:outline-none">
+                        <option value="sony_ircc">Sony Bravia (HTTP IRCC-IP / SOAP)</option>
+                        <option value="roku_ecp">Philco Roku TV / TCL Roku (ECP Porta 8060)</option>
+                        <option value="android_tv">Philco Android TV / Mi Box / Fire TV (ADB/REST)</option>
+                        <option value="samsung_tizen">Samsung Smart TV (Tizen REST / WS)</option>
+                        <option value="lg_webos">LG Smart TV (webOS SSAP / REST)</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="col-span-2">
+                        <label class="block text-xs text-slate-400 mb-1">Endereço IP Local</label>
+                        <input type="text" id="devIp" required placeholder="192.168.1.100" class="w-full bg-[#11141a] border border-white/10 rounded-xl px-3 py-2.5 font-mono text-white focus:border-blue-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1">Porta</label>
+                        <input type="number" id="devPort" required placeholder="80" class="w-full bg-[#11141a] border border-white/10 rounded-xl px-3 py-2.5 font-mono text-white focus:border-blue-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div id="pskFieldContainer">
+                    <label class="block text-xs text-slate-400 mb-1">Chave Pré-compartilhada (PSK - Sony Bravia) / Token</label>
+                    <input type="text" id="devPsk" placeholder="Ex: 0000 (Opcional para Roku/Philco)" class="w-full bg-[#11141a] border border-white/10 rounded-xl px-3 py-2.5 font-mono text-white focus:border-blue-500 focus:outline-none">
+                </div>
+
+                <div class="flex items-center justify-between bg-black/30 p-3 rounded-xl border border-white/5">
+                    <div>
+                        <div class="text-xs font-semibold text-slate-200">Modo de Envio Real na Rede</div>
+                        <div class="text-[10px] text-slate-400">Desative para testar apenas em modo simulação</div>
+                    </div>
+                    <input type="checkbox" id="devRealNetwork" class="w-5 h-5 accent-blue-500 rounded">
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" id="btnDeleteDevice" class="hidden px-3.5 py-2.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 text-xs font-semibold hover:bg-red-500/20">
+                        Excluir
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition">
+                        Salvar Dispositivo
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 2: LOG DE DIAGNÓSTICO DE REDE ================= -->
+    <div id="modalLogs" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#181c24] border border-white/10 rounded-3xl w-full max-w-lg p-5 shadow-2xl flex flex-col gap-3 max-h-[85vh]">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-terminal-window text-emerald-400"></i>
+                    <span>Diagnóstico de Rede & Payloads</span>
+                </h2>
+                <div class="flex items-center gap-2">
+                    <button id="btnClearLogs" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-white/5">Limpar</button>
+                    <button onclick="closeModal('modalLogs')" class="text-slate-400 hover:text-white p-1">
+                        <i class="ph-bold ph-x text-lg"></i>
+                    </button>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-400">
+                Visualize exatamente as requisições HTTP/SOAP/ECP disparadas para a TV na rede Wi-Fi local:
+            </p>
+
+            <div id="networkLogContainer" class="bg-[#0d0f14] border border-white/10 rounded-2xl p-3 font-mono text-[11px] text-slate-300 overflow-y-auto flex-1 flex flex-col gap-2 min-h-[220px]">
+                <div class="text-slate-500 italic">Nenhum comando disparado ainda...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL 3: GUIA DE PAREAMENTO E INSTALAÇÃO PWA ================= -->
+    <div id="modalHelp" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-[#181c24] border border-white/10 rounded-3xl w-full max-w-lg p-5 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="ph-bold ph-book-open text-blue-400"></i>
+                    <span>Guia de Configuração e Instalação</span>
+                </h2>
+                <button onclick="closeModal('modalHelp')" class="text-slate-400 hover:text-white p-1">
+                    <i class="ph-bold ph-x text-lg"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-col gap-4 text-xs text-slate-300 leading-relaxed">
+                <!-- Seção 1: Sony Bravia -->
+                <div class="bg-black/30 p-3.5 rounded-2xl border border-white/5">
+                    <h3 class="font-bold text-white text-sm mb-1.5 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                        Sony Bravia (Controle IP / IRCC)
+                    </h3>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-400">
+                        <li>Na TV Sony, acesse <strong>Configurações &gt; Rede e Internet &gt; Configuração de rede doméstica &gt; Controle IP</strong>.</li>
+                        <li>Ative a opção <strong>Autenticação</strong> para <em>Normal e Chave Pré-compartilhada</em>.</li>
+                        <li>Defina uma <strong>Chave Pré-compartilhada (PSK)</strong> (ex: <code class="text-blue-300">0000</code>) e anote o IP da TV.</li>
+                        <li>Insira o IP e a PSK nas configurações deste app.</li>
+                    </ol>
+                </div>
+
+                <!-- Seção 2: Philco Smart / Roku TV -->
+                <div class="bg-black/30 p-3.5 rounded-2xl border border-white/5">
+                    <h3 class="font-bold text-white text-sm mb-1.5 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                        Philco Roku TV / TCL Roku (ECP Porta 8060)
+                    </h3>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-400">
+                        <li>Certifique-se de que o celular e a TV Philco estão no mesmo Wi-Fi.</li>
+                        <li>Na TV, vá em <strong>Configurações &gt; Sistema &gt; Configurações avançadas do sistema &gt; Controle por aplicativos móveis</strong> e marque como <em>Ativado</em>.</li>
+                        <li>Use a porta padrão <code class="text-purple-300">8060</code>. Não exige senha!</li>
+                    </ol>
+                </div>
+
+                <!-- Seção 3: Android TV / Mi Box / Fire TV -->
+                <div class="bg-black/30 p-3.5 rounded-2xl border border-white/5">
+                    <h3 class="font-bold text-white text-sm mb-1.5 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        Philco Android TV / Xiaomi Mi Box / Fire TV
+                    </h3>
+                    <p class="text-slate-400">
+                        Dispositivos Android TV utilizam ponte HTTP/ADB local (porta <code class="text-emerald-300">8080</code> ou <code class="text-emerald-300">5555</code>). Caso o navegador bloqueie requisições HTTP locais a partir de uma página HTTPS (Mixed Content), salve este arquivo HTML localmente ou permita conteúdo inseguro nas configurações do site no navegador.
+                    </p>
+                </div>
+
+                <!-- Seção 4: Instalar PWA -->
+                <div class="bg-blue-500/10 p-3.5 rounded-2xl border border-blue-500/20">
+                    <h3 class="font-bold text-blue-300 text-sm mb-1.5 flex items-center gap-1.5">
+                        <i class="ph-bold ph-device-mobile"></i>
+                        Como Instalar na Tela Inicial (PWA)
+                    </h3>
+                    <ul class="list-disc list-inside space-y-1 text-slate-300">
+                        <li><strong>Android (Chrome):</strong> Toque no menu <code class="bg-white/10 px-1 rounded">⋮</code> e selecione <em>"Instalar aplicativo"</em> ou <em>"Adicionar à tela inicial"</em>.</li>
+                        <li><strong>iPhone / iOS (Safari):</strong> Toque no ícone de <em>Compartilhar</em> (quadrado com seta para cima) e escolha <em>"Adicionar à Tela de Início"</em>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. CONFIGURAÇÃO DINÂMICA DO PWA (Manifesto via Data URI & Service Worker Blob)
+         * ============================================================================
+         */
+        (function initPWA() {
+            // Gera ícone SVG embutido para o Manifesto e Apple Touch Icon
+            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <rect width="512" height="512" rx="115" fill="#13161c"/>
+                <circle cx="256" cy="256" r="150" fill="none" stroke="#3b82f6" stroke-width="28"/>
+                <circle cx="256" cy="256" r="52" fill="#3b82f6"/>
+                <circle cx="256" cy="80" r="18" fill="#ef4444"/>
+            </svg>`;
+            const iconDataUri = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+            document.getElementById('apple-icon').href = iconDataUri;
+
+            // Manifesto PWA completo embutido via Data URI
+            const manifestObj = {
+                name: "OmniRemote - Controle Universal Smart TV",
+                short_name: "OmniRemote",
+                description: "Controle remoto universal Wi-Fi para Sony Bravia, Philco Roku, Samsung, LG e Android TV.",
+                start_url: ".",
+                display: "standalone",
+                orientation: "portrait",
+                background_color: "#0b0d11",
+                theme_color: "#13161c",
+                icons: [
+                    {
+                        src: iconDataUri,
+                        sizes: "192x192 512x512",
+                        type: "image/svg+xml",
+                        purpose: "any maskable"
+                    }
+                ]
+            };
+
+            const manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
+            document.getElementById('pwa-manifest').setAttribute('href', manifestDataUri);
+
+            // Registro de Service Worker via Blob para suporte offline/instalação
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    const CACHE_NAME = 'omniremote-v1';
+                    self.addEventListener('install', (e) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (e) => {
+                        e.waitUntil(clients.claim());
+                    });
+                    self.addEventListener('fetch', (e) => {
+                        // Estratégia Network-First com fallback transparente
+                        e.respondWith(fetch(e.request).catch(() => new Response('Offline')));
+                    });
+                `;
+                try {
+                    const blob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(blob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {
+                        // Alguns sandboxes bloqueiam SW via blob, ignoramos silenciosamente
+                    });
+                } catch (err) {
+                    console.debug('SW Blob fallback:', err);
+                }
+            }
+
+            // Captura evento de instalação nativo do navegador
+            let deferredPrompt;
+            const btnInstall = document.getElementById('btnInstallPwa');
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                btnInstall.classList.remove('hidden');
+            });
+
+            btnInstall.addEventListener('click', async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    btnInstall.classList.add('hidden');
+                }
+                deferredPrompt = null;
+            });
+        })();
+
+        /**
+         * ============================================================================
+         * 2. MOTOR DE ÁUDIO SUTIL (Web Audio API) & FEEDBACK HÁPTICO
+         * ============================================================================
+         */
+        class TactileFeedback {
+            constructor() {
+                this.soundEnabled = localStorage.getItem('omni_sound') !== 'false';
+                this.audioCtx = null;
+                this.updateSoundIcon();
+            }
+
+            initAudio() {
+                if (!this.audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.audioCtx = new AudioContext();
+                }
+                if (this.audioCtx && this.audioCtx.state === 'suspended') {
+                    this.audioCtx.resume();
+                }
+            }
+
+            trigger(type = 'click') {
+                // Vibração háptica no dispositivo móvel
+                if (navigator.vibrate) {
+                    if (type === 'power') navigator.vibrate([35, 30, 35]);
+                    else if (type === 'ok') navigator.vibrate(28);
+                    else navigator.vibrate(15);
+                }
+
+                // Clique sonoro mecânico sintetizado via Web Audio API
+                if (!this.soundEnabled) return;
+                try {
+                    this.initAudio();
+                    if (!this.audioCtx) return;
+
+                    const osc = this.audioCtx.createOscillator();
+                    const gain = this.audioCtx.createGain();
+
+                    osc.type = 'triangle';
+                    const now = this.audioCtx.currentTime;
+                   
+                    if (type === 'ok') {
+                        osc.frequency.setValueAtTime(520, now);
+                        osc.frequency.exponentialRampToValueAtTime(180, now + 0.045);
+                    } else if (type === 'power') {
+                        osc.frequency.setValueAtTime(420, now);
+                        osc.frequency.exponentialRampToValueAtTime(120, now + 0.07);
+                    } else {
+                        osc.frequency.setValueAtTime(680, now);
+                        osc.frequency.exponentialRampToValueAtTime(220, now + 0.03);
+                    }
+
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+                    osc.connect(gain);
+                    gain.connect(this.audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } catch (e) {
+                    // Ignora erro de áudio se não houver interação prévia
+                }
+            }
+
+            toggleSound() {
+                this.soundEnabled = !this.soundEnabled;
+                localStorage.setItem('omni_sound', this.soundEnabled);
+                this.updateSoundIcon();
+                if (this.soundEnabled) this.trigger('click');
+            }
+
+            updateSoundIcon() {
+                const icon = document.getElementById('iconSound');
+                if (this.soundEnabled) {
+                    icon.className = 'ph-fill ph-speaker-high text-base text-blue-400';
+                } else {
+                    icon.className = 'ph-fill ph-speaker-x text-base text-slate-500';
+                }
+            }
+        }
+
+        const feedback = new TactileFeedback();
+
+        /**
+         * ============================================================================
+         * 3. PERFIS DE DISPOSITIVOS E MAPA DE PROTOCOLOS REAIS (Sony IRCC, Philco Roku, etc.)
+         * ============================================================================
+         */
+        const DEFAULT_DEVICES = [
+            {
+                id: 'dev-sony-1',
+                name: 'Sony Bravia Smart TV',
+                protocol: 'sony_ircc',
+                ip: '192.168.1.101',
+                port: 80,
+                psk: '0000',
+                realNetwork: false
+            },
+            {
+                id: 'dev-philco-1',
+                name: 'Philco Smart / Roku TV',
+                protocol: 'roku_ecp',
+                ip: '192.168.1.102',
+                port: 8060,
+                psk: '',
+                realNetwork: false
+            },
+            {
+                id: 'dev-android-1',
+                name: 'Philco Android TV / Mi Box',
+                protocol: 'android_tv',
+                ip: '192.168.1.103',
+                port: 8080,
+                psk: '',
+                realNetwork: false
+            },
+            {
+                id: 'dev-samsung-1',
+                name: 'Samsung Tizen Smart TV',
+                protocol: 'samsung_tizen',
+                ip: '192.168.1.104',
+                port: 8001,
+                psk: '',
+                realNetwork: false
+            },
+            {
+                id: 'dev-lg-1',
+                name: 'LG webOS Smart TV',
+                protocol: 'lg_webos',
+                ip: '192.168.1.105',
+                port: 3000,
+                psk: '',
+                realNetwork: false
+            }
+        ];
+
+        // Códigos IRCC oficiais da Sony Bravia (Base64 SOAP)
+        const SONY_IRCC_CODES = {
+            POWER: 'AAAAAQAAAAEAAAAVAw==',
+            INPUT: 'AAAAAQAAAAEAAAAlAw==',
+            MUTE: 'AAAAAQAAAAEAAAAUAw==',
+            UP: 'AAAAAQAAAAEAAAB0Aw==',
+            DOWN: 'AAAAAQAAAAEAAAB1Aw==',
+            LEFT: 'AAAAAQAAAAEAAAA0Aw==',
+            RIGHT: 'AAAAAQAAAAEAAAAzAw==',
+            OK: 'AAAAAQAAAAEAAABlAw==',
+            BACK: 'AAAAAgAAAJcAAAAjAw==',
+            HOME: 'AAAAAQAAAAEAAABgAw==',
+            MENU: 'AAAAAgAAAJcAAAA2Aw==',
+            VOL_UP: 'AAAAAQAAAAEAAAASAw==',
+            VOL_DOWN: 'AAAAAQAAAAEAAAATAw==',
+            CH_UP: 'AAAAAQAAAAEAAAAQAw==',
+            CH_DOWN: 'AAAAAQAAAAEAAAARAw==',
+            INFO: 'AAAAAQAAAAEAAAA6Aw==',
+            EXIT: 'AAAAAQAAAAEAAABjAw==',
+            NUM_0: 'AAAAAQAAAAEAAAAJAw==',
+            NUM_1: 'AAAAAQAAAAEAAAAAAw==',
+            NUM_2: 'AAAAAQAAAAEAAAABAw==',
+            NUM_3: 'AAAAAQAAAAEAAAACAw==',
+            NUM_4: 'AAAAAQAAAAEAAAADAw==',
+            NUM_5: 'AAAAAQAAAAEAAAAEAw==',
+            NUM_6: 'AAAAAQAAAAEAAAAFAw==',
+            NUM_7: 'AAAAAQAAAAEAAAAGAw==',
+            NUM_8: 'AAAAAQAAAAEAAAAHAw==',
+            NUM_9: 'AAAAAQAAAAEAAAAIAw==',
+            PLAY_PAUSE: 'AAAAAgAAAJcAAAAaAw==',
+            STOP: 'AAAAAgAAAJcAAAAYAw==',
+            REWIND: 'AAAAAgAAAJcAAAAbAw==',
+            FORWARD: 'AAAAAgAAAJcAAAAcAw==',
+            APP_NETFLIX: 'AAAAAgAAABoAAAB8Aw==',
+            APP_YOUTUBE: 'AAAAAgAAAMQAAABHAw=='
+        };
+
+        // Mapeamento ECP oficial para Philco Roku TV / TCL Roku (porta 8060)
+        const ROKU_ECP_KEYS = {
+            POWER: 'Power',
+            INPUT: 'InputHDMI1',
+            MUTE: 'VolumeMute',
+            UP: 'Up',
+            DOWN: 'Down',
+            LEFT: 'Left',
+            RIGHT: 'Right',
+            OK: 'Select',
+            BACK: 'Back',
+            HOME: 'Home',
+            MENU: 'Info',
+            INFO: 'Info',
+            EXIT: 'Home',
+            VOL_UP: 'VolumeUp',
+            VOL_DOWN: 'VolumeDown',
+            CH_UP: 'ChannelUp',
+            CH_DOWN: 'ChannelDown',
+            BACKSPACE: 'Backspace',
+            SPACE: 'Lit_%20',
+            SEARCH: 'Search',
+            PLAY_PAUSE: 'Play',
+            REWIND: 'Rev',
+            FORWARD: 'Fwd',
+            STOP: 'Play'
+        };
+
+        // IDs de Apps na plataforma Roku / Philco Smart
+        const ROKU_APP_IDS = {
+            APP_NETFLIX: '12',
+            APP_YOUTUBE: '837',
+            APP_PRIME: '13',
+            APP_DISNEY: '291097',
+            APP_GLOBOPLAY: '277723',
+            APP_MAX: '61322',
+            APP_SPOTIFY: '22297'
+        };
+
+        // State da Aplicação
+        let devices = JSON.parse(localStorage.getItem('omni_devices')) || DEFAULT_DEVICES;
+        let currentDeviceId = localStorage.getItem('omni_active_id') || devices[0].id;
+
+        function getActiveDevice() {
+            return devices.find(d => d.id === currentDeviceId) || devices[0];
+        }
+
+        function saveDevices() {
+            localStorage.setItem('omni_devices', JSON.stringify(devices));
+            localStorage.setItem('omni_active_id', currentDeviceId);
+        }
+
+        /**
+         * ============================================================================
+         * 4. MOTOR DE TRANSMISSÃO DE COMANDOS VIA REDE LOCAL & DIAGNÓSTICO
+         * ============================================================================
+         */
+        function addNetworkLog(status, protocol, endpoint, details) {
+            const container = document.getElementById('networkLogContainer');
+            if (container.querySelector('.italic')) {
+                container.innerHTML = '';
+            }
+
+            const time = new Date().toLocaleTimeString('pt-BR');
+            const badgeColor = status === 'SENT' ? 'text-emerald-400' : (status === 'SIMULATED' ? 'text-amber-400' : 'text-rose-400');
+
+            const entry = document.createElement('div');
+            entry.className = 'p-2 rounded-xl bg-white/[0.03] border border-white/5 flex flex-col gap-1';
+            entry.innerHTML = `
+                <div class="flex items-center justify-between text-[10px]">
+                    <span class="font-bold ${badgeColor}">[${status}] ${protocol}</span>
+                    <span class="text-slate-500">${time}</span>
+                </div>
+                <div class="text-blue-300 break-all">${endpoint}</div>
+                <div class="text-slate-400 text-[10px] break-all">${details}</div>
+            `;
+            container.prepend(entry);
+            document.getElementById('logDot').classList.remove('hidden');
+        }
+
+        async function sendRemoteCommand(cmd, customText = null) {
+            const dev = getActiveDevice();
+           
+            // Feedback háptico e sonoro
+            if (cmd === 'POWER') feedback.trigger('power');
+            else if (cmd === 'OK') feedback.trigger('ok');
+            else feedback.trigger('click');
+
+            // Animação no LED infravermelho / Wi-Fi
+            const led = document.getElementById('signalLed');
+            led.classList.add(dev.realNetwork ? 'network-ok' : 'firing');
+            setTimeout(() => {
+                led.classList.remove('network-ok', 'firing');
+            }, 180);
+
+            // Atualiza rodapé
+            const labelText = customText ? `Texto: "${customText}"` : `Cmd: ${cmd}`;
+            document.getElementById('lastActionFeedback').textContent = `${dev.name} → ${labelText}`;
+
+            // Monta requisição específica por fabricante
+            let url = '';
+            let fetchOptions = { method: 'POST', mode: 'no-cors' };
+            let payloadSummary = '';
+
+            if (dev.protocol === 'sony_ircc') {
+                url = `http://${dev.ip}:${dev.port}/sony/ircc`;
+                const irccCode = SONY_IRCC_CODES[cmd] || 'AAAAAQAAAAEAAABlAw==';
+                const soapBody = `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:X_SendIRCC xmlns:u="urn:schemas-sony-com:service:IRCC:1"><IRCCCode>${irccCode}</IRCCCode></u:X_SendIRCC></s:Body></s:Envelope>`;
+               
+                fetchOptions.headers = {
+                    'Content-Type': 'text/xml; charset=UTF-8',
+                    'SOAPACTION': '"urn:schemas-sony-com:service:IRCC:1#X_SendIRCC"',
+                    'X-Auth-PSK': dev.psk || '0000'
+                };
+                fetchOptions.body = soapBody;
+                payloadSummary = `SOAP IRCCCode=${irccCode} | PSK=${dev.psk || '0000'}`;
+
+            } else if (dev.protocol === 'roku_ecp') {
+                // Philco Roku TV / TCL Roku ECP (External Control Protocol)
+                if (cmd === 'TEXT_INPUT' && customText) {
+                    url = `http://${dev.ip}:${dev.port}/keypress/Lit_${encodeURIComponent(customText)}`;
+                    payloadSummary = `ECP Texto Literal: "${customText}"`;
+                } else if (ROKU_APP_IDS[cmd]) {
+                    url = `http://${dev.ip}:${dev.port}/launch/${ROKU_APP_IDS[cmd]}`;
+                    payloadSummary = `ECP Launch App ID: ${ROKU_APP_IDS[cmd]}`;
+                } else {
+                    const key = ROKU_ECP_KEYS[cmd] || cmd;
+                    url = `http://${dev.ip}:${dev.port}/keypress/${key}`;
+                    payloadSummary = `ECP Keypress: ${key}`;
+                }
+
+            } else if (dev.protocol === 'android_tv') {
+                // Philco Android TV / Mi Box / Fire TV Bridge HTTP
+                url = `http://${dev.ip}:${dev.port}/api/keyevent`;
+                fetchOptions.headers = { 'Content-Type': 'application/json' };
+                fetchOptions.body = JSON.stringify({ command: cmd, text: customText });
+                payloadSummary = `JSON KeyEvent: ${JSON.stringify({ command: cmd, text: customText })}`;
+
+            } else if (dev.protocol === 'samsung_tizen') {
+                url = `http://${dev.ip}:${dev.port}/api/v2/remote/key/${cmd}`;
+                payloadSummary = `Tizen REST Key: KEY_${cmd}`;
+
+            } else if (dev.protocol === 'lg_webos') {
+                url = `http://${dev.ip}:${dev.port}/ssap/system.launcher/sendKey`;
+                fetchOptions.body = JSON.stringify({ key: cmd });
+                payloadSummary = `webOS SSAP Payload: {"key":"${cmd}"}`;
+            }
+
+            // Executa requisição na rede local se habilitado, ou registra simulação
+            if (dev.realNetwork) {
+                try {
+                    await fetch(url, fetchOptions);
+                    addNetworkLog('SENT', dev.protocol.toUpperCase(), `POST ${url}`, payloadSummary);
+                } catch (err) {
+                    addNetworkLog('ERROR', dev.protocol.toUpperCase(), `POST ${url}`, `Falha de rede/CORS: ${err.message}. Verifique IP e Wi-Fi.`);
+                }
+            } else {
+                addNetworkLog('SIMULATED', dev.protocol.toUpperCase(), `POST ${url}`, `${payloadSummary} (Ative "Envio Real" nas configs da TV para disparar na rede)`);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. INTERFACE DO USUÁRIO, ABAS, TOUCHPAD GESTUAL E MODAIS
+         * ============================================================================
+         */
+        function renderDeviceSelector() {
+            const selector = document.getElementById('deviceSelector');
+            selector.innerHTML = '';
+
+            devices.forEach(dev => {
+                const option = document.createElement('option');
+                option.value = dev.id;
+                option.textContent = dev.name;
+                if (dev.id === currentDeviceId) option.selected = true;
+                selector.appendChild(option);
+            });
+
+            const active = getActiveDevice();
+            const protocolNames = {
+                sony_ircc: 'Sony IRCC-IP',
+                roku_ecp: 'Philco/Roku ECP',
+                android_tv: 'Android TV / Box',
+                samsung_tizen: 'Samsung Tizen',
+                lg_webos: 'LG webOS'
+            };
+
+            document.getElementById('deviceProtocolLabel').textContent = `Protocolo: ${protocolNames[active.protocol] || active.protocol}`;
+            document.getElementById('deviceIpLabel').textContent = `${active.ip}:${active.port}`;
+
+            const badge = document.getElementById('connectionBadge');
+            if (active.realNetwork) {
+                badge.textContent = 'Rede Wi-Fi';
+                badge.className = 'text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+            } else {
+                badge.textContent = 'Simulação';
+                badge.className = 'text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20';
+            }
+        }
+
+        // Alternância de Abas
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                feedback.trigger('click');
+                const targetTab = btn.dataset.tab;
+
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('bg-[#232833]', 'text-blue-400', 'shadow', 'font-semibold');
+                    b.classList.add('text-slate-400', 'font-medium');
+                });
+                btn.classList.add('bg-[#232833]', 'text-blue-400', 'shadow', 'font-semibold');
+                btn.classList.remove('text-slate-400', 'font-medium');
+
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.add('hidden');
+                    content.classList.remove('flex');
+                });
+
+                const activeSection = document.getElementById(`tab-${targetTab}`);
+                activeSection.classList.remove('hidden');
+                activeSection.classList.add('flex');
+            });
+        });
+
+        // Delegação de clique para todos os botões de comando remoto
+        document.querySelectorAll('.cmd-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const cmd = btn.dataset.cmd;
+                if (cmd) sendRemoteCommand(cmd);
+            });
+        });
+
+        // Envio de Texto para a TV
+        const tvTextInput = document.getElementById('tvTextInput');
+        document.getElementById('btnSendText').addEventListener('click', () => {
+            const text = tvTextInput.value.trim();
+            if (!text) return;
+            sendRemoteCommand('TEXT_INPUT', text);
+            tvTextInput.value = '';
+        });
+
+        tvTextInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('btnSendText').click();
+            }
+        });
+
+        // Touchpad Virtual (Gestos de deslizar e toque para OK)
+        (function initTouchpad() {
+            const pad = document.getElementById('virtualTouchpad');
+            const cursor = document.getElementById('touchCursor');
+            const badge = document.getElementById('touchGestureBadge');
+            let startX = 0, startY = 0, isDragging = false, lastMoveTime = 0;
+
+            function updateCursor(clientX, clientY) {
+                const rect = pad.getBoundingClientRect();
+                const x = Math.max(16, Math.min(rect.width - 16, clientX - rect.left));
+                const y = Math.max(16, Math.min(rect.height - 16, clientY - rect.top));
+                cursor.style.left = `${x}px`;
+                cursor.style.top = `${y}px`;
+            }
+
+            // Touch Events (Mobile)
+            pad.addEventListener('touchstart', (e) => {
+                const touch = e.touches[0];
+                startX = touch.clientX;
+                startY = touch.clientY;
+                isDragging = false;
+                cursor.classList.remove('hidden');
+                updateCursor(touch.clientX, touch.clientY);
+            }, { passive: true });
+
+            pad.addEventListener('touchmove', (e) => {
+                const touch = e.touches[0];
+                updateCursor(touch.clientX, touch.clientY);
+                const dx = touch.clientX - startX;
+                const dy = touch.clientY - startY;
+                const now = Date.now();
+
+                if (Math.abs(dx) > 32 || Math.abs(dy) > 32) {
+                    isDragging = true;
+                    if (now - lastMoveTime > 160) {
+                        if (Math.abs(dx) > Math.abs(dy)) {
+                            const dir = dx > 0 ? 'RIGHT' : 'LEFT';
+                            badge.textContent = dx > 0 ? 'Direita →' : '← Esquerda';
+                            sendRemoteCommand(dir);
+                        } else {
+                            const dir = dy > 0 ? 'DOWN' : 'UP';
+                            badge.textContent = dy > 0 ? 'Baixo ↓' : '↑ Cima';
+                            sendRemoteCommand(dir);
+                        }
+                        startX = touch.clientX;
+                        startY = touch.clientY;
+                        lastMoveTime = now;
+                    }
+                }
+            }, { passive: true });
+
+            pad.addEventListener('touchend', () => {
+                cursor.classList.add('hidden');
+                if (!isDragging) {
+                    badge.textContent = 'Toque: OK';
+                    sendRemoteCommand('OK');
+                }
+                setTimeout(() => { badge.textContent = 'Pronto'; }, 900);
+            });
+
+            // Clique com Mouse (Desktop)
+            pad.addEventListener('click', (e) => {
+                if (e.pointerType === 'touch') return;
+                badge.textContent = 'Clique: OK';
+                sendRemoteCommand('OK');
+                setTimeout(() => { badge.textContent = 'Pronto'; }, 900);
+            });
+        })();
+
+        // Troca de Dispositivo no Select
+        document.getElementById('deviceSelector').addEventListener('change', (e) => {
+            currentDeviceId = e.target.value;
+            saveDevices();
+            renderDeviceSelector();
+            feedback.trigger('click');
+        });
+
+        // Controles de Modal
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        window.closeModal = function(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        // Botões do Cabeçalho
+        document.getElementById('btnToggleSound').addEventListener('click', () => feedback.toggleSound());
+        document.getElementById('btnOpenHelp').addEventListener('click', () => openModal('modalHelp'));
+        document.getElementById('btnOpenLogs').addEventListener('click', () => {
+            document.getElementById('logDot').classList.add('hidden');
+            openModal('modalLogs');
+        });
+        document.getElementById('btnClearLogs').addEventListener('click', () => {
+            document.getElementById('networkLogContainer').innerHTML = '<div class="text-slate-500 italic">Log limpo.</div>';
+        });
+
+        // Adicionar / Editar Dispositivo
+        document.getElementById('btnAddDevice').addEventListener('click', () => {
+            document.getElementById('modalDeviceTitle').innerHTML = '<i class="ph-bold ph-plus-circle text-blue-400"></i><span>Adicionar Nova TV / Box</span>';
+            document.getElementById('devId').value = '';
+            document.getElementById('devName').value = '';
+            document.getElementById('devProtocol').value = 'roku_ecp';
+            document.getElementById('devIp').value = '192.168.1.';
+            document.getElementById('devPort').value = '8060';
+            document.getElementById('devPsk').value = '';
+            document.getElementById('devRealNetwork').checked = true;
+            document.getElementById('btnDeleteDevice').classList.add('hidden');
+            openModal('modalDevice');
+        });
+
+        document.getElementById('btnEditDevice').addEventListener('click', () => {
+            const dev = getActiveDevice();
+            document.getElementById('modalDeviceTitle').innerHTML = '<i class="ph-bold ph-sliders-horizontal text-blue-400"></i><span>Configurar Dispositivo</span>';
+            document.getElementById('devId').value = dev.id;
+            document.getElementById('devName').value = dev.name;
+            document.getElementById('devProtocol').value = dev.protocol;
+            document.getElementById('devIp').value = dev.ip;
+            document.getElementById('devPort').value = dev.port;
+            document.getElementById('devPsk').value = dev.psk || '';
+            document.getElementById('devRealNetwork').checked = dev.realNetwork;
+           
+            const btnDel = document.getElementById('btnDeleteDevice');
+            if (devices.length > 1) btnDel.classList.remove('hidden');
+            else btnDel.classList.add('hidden');
+
+            openModal('modalDevice');
+        });
+
+        // Atualiza porta padrão automaticamente ao trocar protocolo no formulário
+        document.getElementById('devProtocol').addEventListener('change', (e) => {
+            const defaultPorts = {
+                sony_ircc: 80,
+                roku_ecp: 8060,
+                android_tv: 8080,
+                samsung_tizen: 8001,
+                lg_webos: 3000
+            };
+            document.getElementById('devPort').value = defaultPorts[e.target.value] || 80;
+        });
+
+        // Salvar Formulário de Dispositivo
+        document.getElementById('deviceForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('devId').value;
+            const newDevData = {
+                id: id || 'dev-' + Date.now(),
+                name: document.getElementById('devName').value.trim(),
+                protocol: document.getElementById('devProtocol').value,
+                ip: document.getElementById('devIp').value.trim(),
+                port: parseInt(document.getElementById('devPort').value, 10) || 80,
+                psk: document.getElementById('devPsk').value.trim(),
+                realNetwork: document.getElementById('devRealNetwork').checked
+            };
+
+            if (id) {
+                const idx = devices.findIndex(d => d.id === id);
+                if (idx !== -1) devices[idx] = newDevData;
+            } else {
+                devices.push(newDevData);
+                currentDeviceId = newDevData.id;
+            }
+
+            saveDevices();
+            renderDeviceSelector();
+            closeModal('modalDevice');
+            feedback.trigger('ok');
+        });
+
+        // Excluir Dispositivo
+        document.getElementById('btnDeleteDevice').addEventListener('click', () => {
+            const id = document.getElementById('devId').value;
+            if (!id || devices.length <= 1) return;
+            devices = devices.filter(d => d.id !== id);
+            currentDeviceId = devices[0].id;
+            saveDevices();
+            renderDeviceSelector();
+            closeModal('modalDevice');
+        });
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', () => {
+            renderDeviceSelector();
+        });
+    </script>
+</body>
+</html>
+``` 
